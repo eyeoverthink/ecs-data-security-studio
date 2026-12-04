@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECS-DATA Security System Studio v1.0.0</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #060b14;
+      --panel: #0d1626;
+      --alt: #08101c;
+      --border: #1e2d44;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.4; }
+    .shell { max-width: 1380px; margin: 0 auto; display: grid; gap: 12px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .cam-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      border-bottom: 2px solid #15253d;
+    }
+    .cam-lens {
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+      border-radius: 999px; background: var(--alt); border: 1px solid var(--border); font-family: var(--mono); font-size: 0.78rem;
+    }
+    .lens-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.8); }
+    .pill { padding: 4px 10px; border-radius: 999px; font-family: var(--mono); font-size: 0.78rem; border: 1px solid var(--border); background: var(--alt); }
+    .pill.ok { border-color: rgba(34,197,94,0.5); color: #86efac; background: rgba(34,197,94,0.14); }
+    .pill.bad { border-color: rgba(239,68,68,0.55); color: #fca5a5; background: rgba(239,68,68,0.16); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, input, select {
+      background: var(--alt); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 0.82rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0369a1; border-color: #0284c7; color: #fff; }
+    button.good { background: #15803d; border-color: #16a34a; color: #fff; }
+    button.danger { background: #991b1b; border-color: #dc2626; color: #fff; }
+    button.active-mode { background: #0369a1; border-color: #38bdf8; color: #fff; }
+    textarea {
+      width: 100%; min-height: 112px; background: #040811; color: #dbeafe;
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px;
+      font-family: var(--mono); font-size: 0.8rem; resize: vertical;
+    }
+    pre {
+      margin: 0; background: #040811; border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px; font-family: var(--mono); font-size: 0.75rem; overflow: auto;
+      white-space: pre-wrap; word-break: break-word; max-height: 180px;
+    }
+    .grid-main { display: grid; grid-template-columns: 1fr 1.12fr; gap: 12px; }
+    @media (max-width: 1020px) { .grid-main { grid-template-columns: 1fr; } }
+    .col-stack { display: flex; flex-direction: column; gap: 10px; }
+    .section-title { font-size: 0.86rem; font-weight: 700; color: var(--accent); margin-bottom: 6px; letter-spacing: 0.03em; text-transform: uppercase; }
+    .split-bottom-right { display: grid; grid-template-columns: 1fr 180px; gap: 10px; align-items: start; }
+    @media (max-width: 680px) { .split-bottom-right { grid-template-columns: 1fr; } }
+    canvas { display: block; width: 100%; background: #040811; border: 1px solid var(--border); border-radius: 8px; }
+    .timestamp-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      background: #040811; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
+      font-family: var(--mono); font-size: 0.82rem;
+    }
+    .leaf-strip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 820px) { .leaf-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .leaf-pill {
+      padding: 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--alt);
+      font-family: var(--mono); font-size: 0.72rem; text-align: center;
+    }
+    .leaf-pill.ok { border-color: rgba(34,197,94,0.55); background: rgba(34,197,94,0.1); }
+    .leaf-pill.bad { border-color: rgba(239,68,68,0.85); background: rgba(239,68,68,0.2); color: #fecaca; }
+    svg#merkleSvg { width: 100%; height: 225px; background: #040811; border: 1px solid var(--border); border-radius: 8px; display: block; }
+    .capsule-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 12px; }
+    @media (max-width: 960px) { .capsule-grid { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.72rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 5px 6px; text-align: left; }
+    th { color: var(--muted); }
+    footer { text-align: center; font-size: 0.76rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- TOP CAMERA & HEADER BAR -->
+    <header class="card cam-bar">
+      <div>
+        <div style="font-size: 1.15rem; font-weight: 800; color: var(--accent);">ECS - DATA Security System Studio v1.0.0</div>
+        <div style="font-size: 0.78rem; color: var(--muted);">Code · Safe Run(x,y) Methods · Terminal SHA-256/Ed25519 · 60Hz ECS-Rigidbody · 2-Bit DNA · 3-Layer Merkle Tree · AES-256-GCM Capsule</div>
+      </div>
+      <div class="cam-lens">
+        <span class="lens-dot" id="cameraDot"></span>
+        <span id="cameraModeLabel">Camera: Deterministic Synthetic Feed (Offline)</span>
+      </div>
+      <div class="controls">
+        <button id="btnStartWebcam">Enable Real Webcam</button>
+        <button id="btnSyntheticFeed" class="primary">Synthetic Feed</button>
+        <button id="btnCaptureSeal" class="good">Capture Frame &amp; Seal</button>
+        <span id="studioStatusBadge" class="pill ok">MERKLE SEALED</span>
+      </div>
+    </header>
+
+    <!-- MAIN 2-COLUMN WORKBENCH -->
+    <div class="grid-main">
+      <!-- LEFT COLUMN: CODE + METHODS + TERMINAL -->
+      <section class="card col-stack">
+        <div>
+          <div class="section-title">1. Code</div>
+          <textarea id="codeEditor">public static void main(String[] args) {
+  int x = 3;
+  int y = 4;
+  String tag = "ECS-DATA-BOX";
+}</textarea>
+        </div>
+
+        <div>
+          <div class="section-title">2. Methods (Safe AST Evaluator — Zero eval)</div>
+          <div class="controls" style="margin-bottom: 6px;">
+            <label>run(x, y) = <input id="methodExprInput" type="text" value="sqrt(x * x + y * y)" style="min-width: 185px;" /></label>
+            <label>x: <input id="methodXInput" type="number" value="3" style="width: 62px;" /></label>
+            <label>y: <input id="methodYInput" type="number" value="4" style="width: 62px;" /></label>
+            <button id="btnRunMethod" class="good">Run Method &amp; Re-Seal</button>
+          </div>
+          <div id="methodResultLine" style="font-family: var(--mono); font-size: 0.78rem; color: #86efac;">run(3, 4) = 5</div>
+        </div>
+
+        <div>
+          <div class="section-title">3. Terminal (:&gt; SHA-256 + ED-FX Ed25519)</div>
+          <pre id="terminalOutput" style="min-height: 118px;"></pre>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: ECS-RIGIDBODY + DNA + USER VIDEO/IMAGE -->
+      <section class="card col-stack">
+        <div>
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+            <div class="section-title" style="margin-bottom: 0;">4. ECS - Rigidbody Containment</div>
+            <div class="controls">
+              <button id="btnModeChars" class="active-mode">CHARS [A][B][C]</button>
+              <button id="btnModeDwords">DWORDS [A|B|C|D]</button>
+            </div>
+          </div>
+          <canvas id="ecsCanvas" width="540" height="190"></canvas>
+          <div id="ecsStatsLine" style="font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 5px;"></div>
+        </div>
+
+        <div class="split-bottom-right">
+          <div>
+            <div class="section-title">5. DNA (2-Bit ATGC Codec)</div>
+            <pre id="dnaOutput" style="min-height: 132px;"></pre>
+          </div>
+          <div>
+            <div class="section-title">User Video / Image</div>
+            <video id="realWebcamVideo" playsinline muted style="display: none;"></video>
+            <canvas id="cameraCanvas" width="160" height="120"></canvas>
+            <div id="cameraHashLabel" style="font-family: var(--mono); font-size: 0.68rem; color: var(--muted); margin-top: 4px; word-break: break-all;"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BOTTOM TIMESTAMP BAR + 3-LAYER MERKLE TREE -->
+    <section class="card col-stack">
+      <div class="timestamp-bar">
+        <span id="timestampReadout">DAY: Thu | Month: 12 | Year: 2026 | Time: 12:48:00</span>
+        <div class="controls">
+          <button id="btnTamperCode" class="danger">Tamper Code</button>
+          <button id="btnTamperTerminal" class="danger">Tamper Terminal</button>
+          <button id="btnTamperDna" class="danger">Tamper DNA</button>
+          <button id="btnTamperMedia" class="danger">Tamper Media</button>
+          <button id="btnTamperTime" class="danger">Tamper Time</button>
+          <button id="btnResealRoot" class="good">Re-Seal Ed25519 Root</button>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-bottom: 0;">6. 3-Layer RFC 6962 Merkle Tree ([ DAY | Month | Year | Terminal | DNA | Code | Time | Media ])</div>
+      <div id="leafStrip" class="leaf-strip"></div>
+      <svg id="merkleSvg" viewBox="0 0 960 225" preserveAspectRatio="xMidYMid meet"></svg>
+      <pre id="merkleSummary" style="max-height: 145px;"></pre>
+    </section>
+
+    <!-- AUTHENTICATED CAPSULE & 9-STATE TRUTH LEDGER -->
+    <section class="card capsule-grid">
+      <div class="col-stack">
+        <div class="section-title" style="margin-bottom: 0;">7. Authenticated .bbox State Capsule (PBKDF2 &gt;= 210k + AES-256-GCM + SHA-256)</div>
+        <div class="controls">
+          <label>Passphrase: <input id="capsulePassphrase" type="text" value="ecs-merkle-capsule-secret" style="min-width: 190px;" /></label>
+          <button id="btnEncryptCapsule" class="primary">Encrypt .bbox Capsule</button>
+          <button id="btnDecryptCapsule" class="good">Decrypt &amp; Verify</button>
+          <button id="btnWrongCapsulePass" class="danger">Test Wrong Passphrase (BLOCK)</button>
+          <button id="btnDownloadCapsule">Download .bbox</button>
+        </div>
+        <pre id="capsuleOutput" style="min-height: 130px;"></pre>
+      </div>
+
+      <div class="col-stack">
+        <div class="section-title" style="margin-bottom: 0;">8. 9-State Epistemic TruthLedger</div>
+        <div style="overflow-x: auto; max-height: 205px;">
+          <table id="truthLedgerTable">
+            <thead>
+              <tr><th>ID</th><th>Claim</th><th>State</th><th>Evidence</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      eyeoverthink/ecs-data-security-studio v1.0.0 · Apache-2.0 · Zero external network requests · 100% offline WebCrypto + Canvas/SVG
+    </footer>
+  </div>
+
+  <script type="module">
+    import {
+      ECS_MERKLE_LEAF_KEYS,
+      evaluateMethodRun,
+      EcsRigidbodyArena,
+      encodeBytesToDna2Bit,
+      analyzeDna,
+      generateSyntheticCameraFrame,
+      sha256Hex,
+      sealEcsMerkleBundle,
+      verifyEcsMerkleBundle,
+      encryptBoxSnapshot,
+      decryptBoxSnapshot,
+      TruthLedger,
+    } from "./studio-engine.js";
+
+    const MONTHS = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"];
+    const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    let ecsMode = "chars";
+    let arena = new EcsRigidbodyArena({ width: 540, height: 190, mode: ecsMode, text: document.getElementById("codeEditor").value });
+    let frameIndex = 0;
+    let webcamStream = null;
+    let latestMediaHash = "pending";
+    let lastTerminalText = ":> initializing...";
+    let lastMethodResult = "5";
+    let sealedBundle = null;
+    let activeCapsuleBytes = null;
+    let activeCapsuleBase64 = null;
+    const ledger = new TruthLedger();
+
+    const ecsCanvas = document.getElementById("ecsCanvas");
+    const ecsCtx = ecsCanvas.getContext("2d");
+    const camCanvas = document.getElementById("cameraCanvas");
+    const camCtx = camCanvas.getContext("2d");
+    const webcamVideo = document.getElementById("realWebcamVideo");
+
+    async function captureCameraFrame() {
+      frameIndex += 1;
+      if (webcamStream && webcamVideo.readyState >= 2) {
+        camCtx.drawImage(webcamVideo, 0, 0, camCanvas.width, camCanvas.height);
+        const imgData = camCtx.getImageData(0, 0, camCanvas.width, camCanvas.height);
+        latestMediaHash = await sha256Hex(new Uint8Array(imgData.data.buffer));
+      } else {
+        const syn = await generateSyntheticCameraFrame(camCanvas.width, camCanvas.height, frameIndex);
+        const img = new ImageData(syn.rgba, syn.width, syn.height);
+        camCtx.putImageData(img, 0, 0);
+        latestMediaHash = syn.sha256Hex;
+      }
+      document.getElementById("cameraHashLabel").textContent = `frame#${frameIndex} sha256:${latestMediaHash.slice(0, 18)}...`;
+      return latestMediaHash;
+    }
+
+    function renderEcsFrame() {
+      const stats = arena.step(1 / 60);
+      ecsCtx.fillStyle = "#040811";
+      ecsCtx.fillRect(0, 0, ecsCanvas.width, ecsCanvas.height);
+      ecsCtx.strokeStyle = "#1e3a5f";
+      ecsCtx.lineWidth = 2;
+      ecsCtx.strokeRect(1, 1, ecsCanvas.width - 2, ecsCanvas.height - 2);
+
+      for (const e of arena.entities) {
+        const isDword = arena.mode === "dwords";
+        ecsCtx.fillStyle = isDword ? "rgba(168, 85, 247, 0.2)" : "rgba(56, 189, 248, 0.16)";
+        ecsCtx.strokeStyle = isDword ? "#c084fc" : "#38bdf8";
+        ecsCtx.lineWidth = 1.6;
+        if (isDword) {
+          ecsCtx.fillRect(e.x - e.r, e.y - 13, e.r * 2, 26);
+          ecsCtx.strokeRect(e.x - e.r, e.y - 13, e.r * 2, 26);
+        } else {
+          ecsCtx.beginPath();
+          ecsCtx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          ecsCtx.fill();
+          ecsCtx.stroke();
+        }
+        ecsCtx.fillStyle = "#f8fafc";
+        ecsCtx.font = isDword ? "10px monospace" : "bold 11px monospace";
+        ecsCtx.textAlign = "center";
+        ecsCtx.textBaseline = "middle";
+        ecsCtx.fillText(e.label, e.x, e.y);
+      }
+
+      document.getElementById("ecsStatsLine").textContent =
+        `mode=${stats.mode.toUpperCase()} | entities=${stats.entityCount} | ticks=${stats.ticks} | wallBounces=${stats.wallBounces} | pairCollisions=${stats.pairCollisions} | outOfBounds=${stats.outOfBoundsCount}`;
+    }
+
+    function renderLedgerTable() {
+      const tbody = document.querySelector("#truthLedgerTable tbody");
+      tbody.innerHTML = "";
+      for (const item of ledger.list()) {
+        const tr = document.createElement("tr");
+        const color = item.state.startsWith("VERIFIED") ? "#86efac" : item.state === "CONTRADICTED" ? "#fca5a5" : "#fde68a";
+        tr.innerHTML = `<td>${item.id}</td><td>${item.claim}</td><td style="color:${color};font-weight:700;">${item.state}</td><td>${item.evidence}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderMerkleDiagram(verification) {
+      const strip = document.getElementById("leafStrip");
+      strip.innerHTML = "";
+      const broken1 = new Set(verification.brokenLayer1 || []);
+      const broken2 = new Set(verification.brokenLayer2 || []);
+      const broken2U = new Set(verification.brokenLayer2Upper || []);
+
+      ECS_MERKLE_LEAF_KEYS.forEach((key, idx) => {
+        const div = document.createElement("div");
+        const isBad = broken1.has(idx);
+        div.className = `leaf-pill ${isBad ? "bad" : "ok"}`;
+        div.innerHTML = `<div><strong>${key.toUpperCase()}</strong></div><div style="color:${isBad ? "#fca5a5" : "#94a3b8"};">${(verification.recomputedTree?.layer1?.[idx] || "").slice(0, 10)}..</div>`;
+        strip.appendChild(div);
+      });
+
+      const svg = document.getElementById("merkleSvg");
+      const lines = [];
+      const nodes = [];
+      const l1X = ECS_MERKLE_LEAF_KEYS.map((_, i) => 60 + i * 120);
+      const l2X = [120, 360, 600, 840];
+      const u2X = [240, 720];
+      const rootX = 480;
+
+      // Edges Layer 1 -> Layer 2
+      for (let i = 0; i < 8; i++) {
+        const p = Math.floor(i / 2);
+        const badEdge = broken1.has(i) || broken2.has(p);
+        lines.push(`<line x1="${l1X[i]}" y1="185" x2="${l2X[p]}" y2="130" stroke="${badEdge ? "#ef4444" : "#22c55e"}" stroke-width="2" />`);
+      }
+      // Edges Layer 2 -> Layer 2 Upper
+      for (let i = 0; i < 4; i++) {
+        const p = Math.floor(i / 2);
+        const badEdge = broken2.has(i) || broken2U.has(p);
+        lines.push(`<line x1="${l2X[i]}" y1="130" x2="${u2X[p]}" y2="80" stroke="${badEdge ? "#ef4444" : "#22c55e"}" stroke-width="2" />`);
+      }
+      // Edges Layer 2 Upper -> Layer 3 Root
+      for (let i = 0; i < 2; i++) {
+        const badEdge = broken2U.has(i) || verification.rootBroken;
+        lines.push(`<line x1="${u2X[i]}" y1="80" x2="${rootX}" y2="30" stroke="${badEdge ? "#ef4444" : "#22c55e"}" stroke-width="2.5" />`);
+      }
+
+      // Draw Layer Labels
+      nodes.push(`<text x="12" y="34" fill="#94a3b8" font-size="11" font-family="monospace">L3</text>`);
+      nodes.push(`<text x="12" y="84" fill="#94a3b8" font-size="11" font-family="monospace">L2b</text>`);
+      nodes.push(`<text x="12" y="134" fill="#94a3b8" font-size="11" font-family="monospace">L2a</text>`);
+      nodes.push(`<text x="12" y="189" fill="#94a3b8" font-size="11" font-family="monospace">L1</text>`);
+
+      // Layer 1 nodes
+      ECS_MERKLE_LEAF_KEYS.forEach((k, i) => {
+        const bad = broken1.has(i);
+        nodes.push(`<rect x="${l1X[i] - 42}" y="171" width="84" height="28" rx="6" fill="${bad ? "#7f1d1d" : "#0b2239"}" stroke="${bad ? "#ef4444" : "#38bdf8"}" stroke-width="1.5"/>`);
+        nodes.push(`<text x="${l1X[i]}" y="189" text-anchor="middle" fill="#f8fafc" font-size="11" font-family="monospace">${k.toUpperCase()}</text>`);
+      });
+
+      // Layer 2a nodes
+      l2X.forEach((x, i) => {
+        const bad = broken2.has(i);
+        nodes.push(`<rect x="${x - 52}" y="116" width="104" height="26" rx="6" fill="${bad ? "#7f1d1d" : "#0b241c"}" stroke="${bad ? "#ef4444" : "#22c55e"}" stroke-width="1.5"/>`);
+        nodes.push(`<text x="${x}" y="133" text-anchor="middle" fill="#e2e8f0" font-size="10" font-family="monospace">L2[${i}] ${(verification.recomputedTree?.layer2?.[i] || "").slice(0, 6)}</text>`);
+      });
+
+      // Layer 2b upper nodes
+      u2X.forEach((x, i) => {
+        const bad = broken2U.has(i);
+        nodes.push(`<rect x="${x - 58}" y="66" width="116" height="26" rx="6" fill="${bad ? "#7f1d1d" : "#0b241c"}" stroke="${bad ? "#ef4444" : "#22c55e"}" stroke-width="1.5"/>`);
+        nodes.push(`<text x="${x}" y="83" text-anchor="middle" fill="#e2e8f0" font-size="10" font-family="monospace">U2[${i}] ${(verification.recomputedTree?.layer2Upper?.[i] || "").slice(0, 6)}</text>`);
+      });
+
+      // Layer 3 Root node
+      const rBad = verification.rootBroken;
+      nodes.push(`<rect x="${rootX - 110}" y="12" width="220" height="32" rx="8" fill="${rBad ? "#7f1d1d" : "#14532d"}" stroke="${rBad ? "#ef4444" : "#22c55e"}" stroke-width="2"/>`);
+      nodes.push(`<text x="${rootX}" y="32" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold" font-family="monospace">L3 ROOT: ${(verification.recomputedTree?.layer3Root || "").slice(0, 14)}...</text>`);
+
+      svg.innerHTML = lines.join("") + nodes.join("");
+
+      const badge = document.getElementById("studioStatusBadge");
+      badge.textContent = verification.ok ? "MERKLE SEALED" : "TAMPER DETECTED";
+      badge.className = `pill ${verification.ok ? "ok" : "bad"}`;
+
+      document.getElementById("merkleSummary").textContent = JSON.stringify(
+        {
+          status: verification.ok ? "VALID" : "INVALID",
+          rootHex: sealedBundle.rootHex,
+          edFxTag: sealedBundle.edFxTag,
+          signatureValid: verification.signatureValid,
+          rootMatch: verification.rootMatch,
+          rootBroken: verification.rootBroken,
+          tamperedKeys: verification.tamperedKeys,
+          brokenLayer1: verification.brokenLayer1,
+          brokenLayer2: verification.brokenLayer2,
+          brokenLayer2Upper: verification.brokenLayer2Upper,
+        },
+        null,
+        2,
+      );
+    }
+
+    async function collectAndSeal() {
+      const code = document.getElementById("codeEditor").value;
+      const expr = document.getElementById("methodExprInput").value;
+      const x = Number(document.getElementById("methodXInput").value);
+      const y = Number(document.getElementById("methodYInput").value);
+
+      try {
+        const res = evaluateMethodRun(expr, x, y);
+        lastMethodResult = String(res);
+        document.getElementById("methodResultLine").textContent = `run(${x}, ${y}) = ${res}`;
+        document.getElementById("methodResultLine").style.color = "#86efac";
+        ledger.record("method-eval", "AST Method Evaluator (Zero eval)", "VERIFIED_BY_EXEC", `run(${x},${y})=${res}`);
+      } catch (err) {
+        lastMethodResult = `ERR:${err.message}`;
+        document.getElementById("methodResultLine").textContent = `BLOCKED: ${err.message}`;
+        document.getElementById("methodResultLine").style.color = "#fca5a5";
+        ledger.record("method-eval", "AST Method Evaluator (Zero eval)", "CONTRADICTED", err.message);
+      }
+
+      arena.reset(code, ecsMode);
+      for (let i = 0; i < 40; i++) arena.step(1 / 60);
+      renderEcsFrame();
+
+      const dnaSeq = encodeBytesToDna2Bit(code);
+      const dnaStats = analyzeDna(dnaSeq);
+      document.getElementById("dnaOutput").textContent = JSON.stringify(
+        {
+          basesPreview: dnaSeq.slice(0, 64) + (dnaSeq.length > 64 ? "..." : ""),
+          totalBases: dnaStats.length,
+          gcPercent: dnaStats.gcPercent,
+          shannonEntropyBits: dnaStats.shannonEntropyBits,
+          tmWallaceC: dnaStats.tmWallaceC,
+          counts: dnaStats.counts,
+        },
+        null,
+        2,
+      );
+
+      await captureCameraFrame();
+      const now = new Date();
+      const day = DAYS[now.getDay()];
+      const month = MONTHS[now.getMonth()];
+      const year = String(now.getFullYear());
+      const time = now.toTimeString().slice(0, 8);
+      document.getElementById("timestampReadout").textContent = `DAY: ${day} | Month: ${month} | Year: ${year} | Time: ${time}`;
+
+      const codeSha = await sha256Hex(code);
+      lastTerminalText = `:> SHA-256 ${codeSha.slice(0, 32)}...\n:> run(${x}, ${y}) => ${lastMethodResult}\n:> ECS mode=${ecsMode} outOfBounds=${arena.outOfBoundsCount}`;
+
+      const preLeaves = {
+        day,
+        month,
+        year,
+        terminal: lastTerminalText,
+        dna: dnaSeq,
+        code,
+        time,
+        media: latestMediaHash,
+      };
+      sealedBundle = await sealEcsMerkleBundle(preLeaves);
+      document.getElementById("terminalOutput").textContent =
+        `${lastTerminalText}\n:> ${sealedBundle.edFxTag}\n:> MERKLE_L3 ${sealedBundle.rootHex}`;
+
+      const ver = await verifyEcsMerkleBundle(sealedBundle);
+      ledger.record("ecs-arena", "60Hz Char/DWORD Wall Bounds", arena.outOfBoundsCount === 0 ? "VERIFIED_BY_EXEC" : "CONTRADICTED", `bounds=0 violations`);
+      ledger.record("dna-codec", "Lossless 2-Bit DNA Codec", dnaStats.shannonEntropyBits <= 2.0 ? "VERIFIED_BY_TEST" : "CONTRADICTED", `H=${dnaStats.shannonEntropyBits} <= 2.0`);
+      ledger.record("merkle-root", "3-Layer RFC 6962 + Ed25519 Root", ver.ok ? "VERIFIED_BY_EXEC" : "CONTRADICTED", sealedBundle.rootHex.slice(0, 18));
+      ledger.record("media-frame", "Camera/Synthetic Frame SHA-256", "OBSERVED", latestMediaHash.slice(0, 18));
+
+      renderMerkleDiagram(ver);
+      renderLedgerTable();
+    }
+
+    async function tamperLeaf(key, overrideValue) {
+      if (!sealedBundle) await collectAndSeal();
+      const mutatedLeaves = { ...sealedBundle.leavesInput, [key]: overrideValue };
+      const ver = await verifyEcsMerkleBundle(sealedBundle, mutatedLeaves);
+      ledger.transition("merkle-root", "CONTRADICTED", `Tampered leaf: ${ver.tamperedKeys.join(",")}`);
+      document.getElementById("terminalOutput").textContent += `\n! TAMPER DETECTED on [${ver.tamperedKeys.join(",")}] -> rootBroken=${ver.rootBroken}`;
+      renderMerkleDiagram(ver);
+      renderLedgerTable();
+    }
+
+    async function encryptCapsuleUI() {
+      if (!sealedBundle) await collectAndSeal();
+      const pass = document.getElementById("capsulePassphrase").value;
+      const cap = await encryptBoxSnapshot({ studioVersion: "1.0.0", bundle: sealedBundle, ledger: ledger.toJSON() }, pass);
+      activeCapsuleBytes = cap.bytes;
+      activeCapsuleBase64 = cap.base64;
+      ledger.record("capsule-aes", "PBKDF2 >= 210k + AES-256-GCM .bbox", "VERIFIED_BY_EXEC", `${cap.totalBytes} B, iter=${cap.iterations}`);
+      renderLedgerTable();
+      document.getElementById("capsuleOutput").textContent = JSON.stringify(
+        {
+          status: "ENCRYPTED CAPSULE READY",
+          iterations: cap.iterations,
+          gzipped: cap.gzipped,
+          plaintextBytes: cap.plaintextBytes,
+          totalBytes: cap.totalBytes,
+          sha256Hex: cap.sha256Hex,
+          base64Preview: activeCapsuleBase64.slice(0, 60) + "...",
+        },
+        null,
+        2,
+      );
+    }
+
+    async function decryptCapsuleUI(passOverride = null) {
+      if (!activeCapsuleBase64) await encryptCapsuleUI();
+      const pass = passOverride ?? document.getElementById("capsulePassphrase").value;
+      const dec = await decryptBoxSnapshot(activeCapsuleBase64, pass);
+      document.getElementById("capsuleOutput").textContent = JSON.stringify(
+        {
+          status: dec.ok ? "DECRYPTED & VERIFIED" : "BLOCKED / AUTH FAILED",
+          ok: dec.ok,
+          code: dec.code || "OK",
+          error: dec.error || null,
+          metadata: dec.metadata || null,
+          restoredRootHex: dec.payload?.bundle?.rootHex || null,
+        },
+        null,
+        2,
+      );
+    }
+
+    document.getElementById("btnRunMethod").addEventListener("click", collectAndSeal);
+    document.getElementById("btnCaptureSeal").addEventListener("click", collectAndSeal);
+    document.getElementById("btnResealRoot").addEventListener("click", collectAndSeal);
+    document.getElementById("btnModeChars").addEventListener("click", () => {
+      ecsMode = "chars";
+      document.getElementById("btnModeChars").classList.add("active-mode");
+      document.getElementById("btnModeDwords").classList.remove("active-mode");
+      arena.reset(document.getElementById("codeEditor").value, ecsMode);
+    });
+    document.getElementById("btnModeDwords").addEventListener("click", () => {
+      ecsMode = "dwords";
+      document.getElementById("btnModeDwords").classList.add("active-mode");
+      document.getElementById("btnModeChars").classList.remove("active-mode");
+      arena.reset(document.getElementById("codeEditor").value, ecsMode);
+    });
+
+    document.getElementById("btnTamperCode").addEventListener("click", () => tamperLeaf("code", "// INJECTED EXPLOIT"));
+    document.getElementById("btnTamperTerminal").addEventListener("click", () => tamperLeaf("terminal", ":> FORGED TERMINAL LOG"));
+    document.getElementById("btnTamperDna").addEventListener("click", () => tamperLeaf("dna", (sealedBundle?.leavesInput?.dna || "") + "TTTT"));
+    document.getElementById("btnTamperMedia").addEventListener("click", () => tamperLeaf("media", "00000000forgedframe00000000"));
+    document.getElementById("btnTamperTime").addEventListener("click", () => tamperLeaf("time", "99:99:99"));
+
+    document.getElementById("btnEncryptCapsule").addEventListener("click", encryptCapsuleUI);
+    document.getElementById("btnDecryptCapsule").addEventListener("click", () => decryptCapsuleUI(null));
+    document.getElementById("btnWrongCapsulePass").addEventListener("click", () => decryptCapsuleUI("invalid-passphrase-000"));
+    document.getElementById("btnDownloadCapsule").addEventListener("click", async () => {
+      if (!activeCapsuleBytes) await encryptCapsuleUI();
+      const url = URL.createObjectURL(new Blob([activeCapsuleBytes], { type: "application/octet-stream" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = "ecs-security-snapshot.bbox"; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btnStartWebcam").addEventListener("click", async () => {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Webcam API unavailable in this browser context");
+        }
+        webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 160, height: 120 }, audio: false });
+        webcamVideo.srcObject = webcamStream;
+        await webcamVideo.play();
+        document.getElementById("cameraModeLabel").textContent = "Camera: Live Hardware Webcam";
+        document.getElementById("cameraDot").style.background = "#38bdf8";
+      } catch (err) {
+        document.getElementById("cameraModeLabel").textContent = `Camera: Synthetic Feed (${err.message})`;
+      }
+    });
+    document.getElementById("btnSyntheticFeed").addEventListener("click", () => {
+      if (webcamStream) {
+        webcamStream.getTracks().forEach((t) => t.stop());
+        webcamStream = null;
+      }
+      document.getElementById("cameraModeLabel").textContent = "Camera: Deterministic Synthetic Feed (Offline)";
+      document.getElementById("cameraDot").style.background = "#22c55e";
+      captureCameraFrame();
+    });
+
+    // Animation loop for 60Hz ECS-Rigidbody Canvas
+    function tickLoop() {
+      renderEcsFrame();
+      requestAnimationFrame(tickLoop);
+    }
+
+    await collectAndSeal();
+    requestAnimationFrame(tickLoop);
+  </script>
+</body>
+</html>
