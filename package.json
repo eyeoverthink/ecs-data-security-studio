@@ -1,19 +1,22 @@
 {
-  "name": "ecs-data-security-studio",
-  "version": "1.0.0",
-  "type": "module",
-  "description": "Standalone ECS-DATA Security System Studio: interactive workbench binding Code, safe Run(x,y) Methods, Terminal SHA-256/Ed25519 logs, 60Hz ECS-Rigidbody Char/DWORD physics, 2-bit DNA codec, live/synthetic Camera frames, 3-Layer RFC 6962 Merkle Tree tamper visualizer, AES-256-GCM .bbox capsules, and 9-state TruthLedger.",
-  "license": "Apache-2.0",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/eyeoverthink/ecs-data-security-studio.git"
-  },
-  "homepage": "https://eyeoverthink.github.io/ecs-data-security-studio/",
-  "main": "src/studio-engine.js",
-  "scripts": {
-    "test": "node --test test/studio.test.js"
-  },
-  "engines": {
-    "node": ">=20.0.0"
-  }
+    "name":  "@eyeoverthink/ecs-data-security-studio",
+    "version":  "1.0.0",
+    "type":  "module",
+    "description":  "Standalone ECS-DATA Security System Studio: interactive workbench binding Code, safe Run(x,y) Methods, Terminal SHA-256/Ed25519 logs, 60Hz ECS-Rigidbody Char/DWORD physics, 2-bit DNA codec, live/synthetic Camera frames, 3-Layer RFC 6962 Merkle Tree tamper visualizer, AES-256-GCM .bbox capsules, and 9-state TruthLedger.",
+    "license":  "Apache-2.0",
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/eyeoverthink/ecs-data-security-studio.git"
+                   },
+    "homepage":  "https://eyeoverthink.github.io/ecs-data-security-studio/",
+    "main":  "src/studio-engine.js",
+    "scripts":  {
+                    "test":  "node --test test/studio.test.js"
+                },
+    "engines":  {
+                    "node":  "\u003e=20.0.0"
+                },
+    "publishConfig":  {
+                          "access":  "public"
+                      }
 }
