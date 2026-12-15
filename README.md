@@ -1,3 +1,7 @@
+<!-- status-badge:start -->
+[![Status: Maintained](https://img.shields.io/badge/status-Maintained-blue)](#current-status-dec-14-2026)
+<!-- status-badge:end -->
+
 # ECS-DATA Security System Studio (`v1.0.0`)
 
 [![CI](https://github.com/eyeoverthink/ecs-data-security-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/eyeoverthink/ecs-data-security-studio/actions/workflows/ci.yml)
