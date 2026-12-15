@@ -5,6 +5,15 @@
 
 Interactive **100% offline** studio implementing a unified **ECS-DATA Security System** across code execution, rigidbody containment, bioinformatics encoding, camera provenance, 3-layer cryptographic binding, and authenticated state capsules:
 
+<!-- status-2026-12-14:start -->
+## Current status (Dec 14, 2026)
+
+- **What it is:** An offline interactive studio for the ECS-DATA Security System (v1.0.0).
+- **Live / maintained:** Live and maintained: https://eyeoverthink.github.io/ecs-data-security-studio/
+- **Just merged:** #1, the Pages workflow now uploads in one job and deploys in a second (deploy verified green).
+- **Open PRs pending:** None.
+<!-- status-2026-12-14:end -->
+
 - **Live Studio:** https://eyeoverthink.github.io/ecs-data-security-studio/
 - **Companion SDK (`v2.0.0`):** [`eyeoverthink/boundary-box-sdk`](https://github.com/eyeoverthink/boundary-box-sdk)
 - **Repository:** https://github.com/eyeoverthink/ecs-data-security-studio (`v1.0.0`, Apache-2.0)
